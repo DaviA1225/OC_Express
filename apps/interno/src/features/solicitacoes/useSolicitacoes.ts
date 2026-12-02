@@ -565,17 +565,44 @@ export function useDuplicateSolicitacao() {
       const { data: userData } = await supabase.auth.getUser()
       const atendente_id = userData.user?.id ?? null
 
+      // Solicitação do portal guarda motorista, veículo e composição nas
+      // tabelas parceiro_* — os campos internos são NULL por construção (CHECK
+      // solicitacoes_origem_integridade). Copiar só os internos fazia a cópia
+      // nascer 'interno' e sem motorista/placas (Joacir PJ, 2026-12-02). A cópia
+      // continua do parceiro e herda o autor da original — igual ao interno, que
+      // copia o solicitante —, mas não aparece no portal dele (decisão do Davi):
+      // `oculta_no_portal` tira a linha da view, dos anexos, das pendências e dos
+      // agendamentos do parceiro. Autor NULL (já apagado) e parceiro bloqueado
+      // passam para a equipe interna desde a 0081.
+      const vinculos: Partial<TablesInsert<'solicitacoes'>> =
+        source.origem === 'parceiro'
+          ? {
+              origem: source.origem,
+              oculta_no_portal: true,
+              parceiro_id: source.parceiro_id,
+              parceiro_usuario_id: source.parceiro_usuario_id,
+              parceiro_motorista_id: source.parceiro_motorista_id,
+              parceiro_veiculo_id: source.parceiro_veiculo_id,
+              parceiro_carreta_id: source.parceiro_carreta_id,
+              parceiro_primeira_carreta_id: source.parceiro_primeira_carreta_id,
+              parceiro_dolly_id: source.parceiro_dolly_id,
+              parceiro_subcontratada_id: source.parceiro_subcontratada_id,
+            }
+          : {
+              motorista_id: source.motorista_id,
+              veiculo_id: source.veiculo_id,
+              carreta_id: source.carreta_id,
+              primeira_carreta_id: source.primeira_carreta_id,
+              dolly_id: source.dolly_id,
+              subcontratada_id: source.subcontratada_id,
+            }
+
       const payload: TablesInsert<'solicitacoes'> = {
         tipo: source.tipo,
         status: 'recebida',
         solicitante_nome: source.solicitante_nome,
         solicitante_telefone: source.solicitante_telefone,
-        motorista_id: source.motorista_id,
-        veiculo_id: source.veiculo_id,
-        carreta_id: source.carreta_id,
-        primeira_carreta_id: source.primeira_carreta_id,
-        dolly_id: source.dolly_id,
-        subcontratada_id: source.subcontratada_id,
+        ...vinculos,
         cliente_id: source.cliente_id,
         material_id: source.material_id,
         material_subtipo: source.material_subtipo,
