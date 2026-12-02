@@ -181,6 +181,10 @@ export function SolicitacaoDetailPage({ embutido }: SolicitacaoDetailPageProps =
   // Solicitações vindas do portal trazem solicitante, motorista e veículo
   // definidos pelo parceiro — a equipe interna não edita esses dados aqui.
   const isParceiro = s.origem === 'parceiro'
+  // Cópia feita pela equipe (Duplicar, 0081) é do parceiro mas não aparece no
+  // portal: não há com quem fazer o loop de pendência — ela é tratada como
+  // interna nesse ponto (o banco também grava a pendência sem parceiro).
+  const visivelNoPortal = isParceiro && !s.oculta_no_portal
   // Solicitação de parceiro chega sem material definido; ele é obrigatório para
   // sair de "recebida" (constraint solicitacoes_material_obrigatorio_apos_cadastro).
   // Vale também para o retorno (0075): é o material que diz se a OC exige
@@ -190,12 +194,13 @@ export function SolicitacaoDetailPage({ embutido }: SolicitacaoDetailPageProps =
   // "Devolver ao parceiro" só faz sentido em solicitação de parceiro ainda em
   // andamento e sem outra pendência aberta.
   const podeDevolver =
-    canEdit && s.origem === 'parceiro' && s.status !== 'finalizada' &&
+    canEdit && visivelNoPortal && s.status !== 'finalizada' &&
     s.status !== 'cancelada' && !pendenciaAberta
   // "Marcar pendência" é o equivalente interno do "devolver": para solicitações
-  // sem parceiro (origem interna/e-mail), a própria equipe abre e resolve o alerta.
+  // sem parceiro (origem interna/e-mail) ou fora do portal, a própria equipe
+  // abre e resolve o alerta.
   const podeMarcarPendencia =
-    canEdit && s.origem !== 'parceiro' && s.status !== 'finalizada' &&
+    canEdit && !visivelNoPortal && s.status !== 'finalizada' &&
     s.status !== 'cancelada' && !pendenciaAberta
 
   return (
@@ -238,7 +243,7 @@ export function SolicitacaoDetailPage({ embutido }: SolicitacaoDetailPageProps =
         </div>
       )}
 
-      {pendenciaAberta && isParceiro && (
+      {pendenciaAberta && visivelNoPortal && (
         <div className="flex items-start gap-2 rounded-lg border border-warning-border bg-warning-subtle px-4 py-3">
           <Undo2 className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
           <div className="text-body text-warning">
@@ -256,7 +261,7 @@ export function SolicitacaoDetailPage({ embutido }: SolicitacaoDetailPageProps =
         </div>
       )}
 
-      {pendenciaAberta && !isParceiro && (
+      {pendenciaAberta && !visivelNoPortal && (
         <div className="flex items-start justify-between gap-3 rounded-lg border border-danger-border bg-danger-subtle px-4 py-3">
           <div className="flex items-start gap-2">
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-danger" />
@@ -319,7 +324,9 @@ export function SolicitacaoDetailPage({ embutido }: SolicitacaoDetailPageProps =
             <span className="text-body-sm text-muted-foreground">{s.tipo === 'retorno' ? 'Retorno' : 'Carregamento'}</span>
           </>
         }
-        description={`Criada em ${format(new Date(s.created_at), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}`}
+        description={`Criada em ${format(new Date(s.created_at), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}${
+          isParceiro && s.oculta_no_portal ? ' · cópia da equipe, fora do portal do parceiro' : ''
+        }`}
         actions={
         <>
           {canEdit && (
@@ -469,7 +476,7 @@ export function SolicitacaoDetailPage({ embutido }: SolicitacaoDetailPageProps =
             <AvisarParceiroCard solicitacao={s} />
           )}
           {(pendencias.data?.length ?? 0) > 0 && (
-            <PendenciasCard pendencias={pendencias.data ?? []} isParceiro={isParceiro} />
+            <PendenciasCard pendencias={pendencias.data ?? []} isParceiro={visivelNoPortal} />
           )}
           <AgendamentoCard solicitacaoId={s.id} clienteId={s.cliente_id} status={s.status} />
           <HistoricoCard
@@ -537,7 +544,11 @@ export function SolicitacaoDetailPage({ embutido }: SolicitacaoDetailPageProps =
         open={confirmDuplicate}
         onOpenChange={setConfirmDuplicate}
         title="Duplicar solicitação?"
-        description={`Será criada uma nova solicitação com os mesmos dados de ${formatNumeroOC(s.numero_interno)} (motorista, veículo, cliente, material e observações). O status volta para "Recebida" e o número da instrução, PDF e datas de envio são limpos.`}
+        description={`Será criada uma nova solicitação com os mesmos dados de ${formatNumeroOC(s.numero_interno)} (motorista, veículo, cliente, material e observações). O status volta para "Recebida" e o número da instrução, PDF e datas de envio são limpos.${
+          isParceiro
+            ? ` A cópia continua vinculada ao parceiro${s.parceiro ? ` ${s.parceiro.razao_social}` : ''}, mas não aparece no portal dele.`
+            : ''
+        }`}
         confirmLabel="Duplicar"
         onConfirm={async () => {
           const created = await duplicate.mutateAsync({ sourceId: s.id })

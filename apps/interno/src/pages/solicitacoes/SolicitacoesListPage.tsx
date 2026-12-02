@@ -885,7 +885,9 @@ function SolicitacaoCard({ row, sinalPendencia, selectable, selected, onToggleSe
           {row.origem === 'parceiro' && (
             <span
               className="max-w-[150px] shrink-0 truncate rounded-[2px] cat-partner px-1.5 py-0.5 text-meta font-medium"
-              title={`Solicitação criada pelo parceiro ${row.parceiro?.razao_social ?? ''}`}
+              title={row.oculta_no_portal
+                ? `Cópia feita pela equipe de uma solicitação de ${row.parceiro?.razao_social ?? 'parceiro'} — não aparece no portal`
+                : `Solicitação criada pelo parceiro ${row.parceiro?.razao_social ?? ''}`}
             >
               via {row.parceiro?.razao_social ?? 'parceiro'}
             </span>

@@ -371,6 +371,8 @@ export interface Database {
           parceiro_primeira_carreta_id: string | null
           parceiro_dolly_id: string | null
           parceiro_subcontratada_id: string | null
+          /** 0081: cópia de solicitação de parceiro feita pela equipe — fora do portal. */
+          oculta_no_portal: boolean
           observacoes_internas: string | null
           external_msg_id: string | null
           documentado_por: string | null
@@ -421,6 +423,7 @@ export interface Database {
           parceiro_primeira_carreta_id?: string | null
           parceiro_dolly_id?: string | null
           parceiro_subcontratada_id?: string | null
+          oculta_no_portal?: boolean
           observacoes_internas?: string | null
           external_msg_id?: string | null
           documentado_por?: string | null
