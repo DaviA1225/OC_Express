@@ -97,6 +97,11 @@ function normalizeParceiroJoins(row: SolicitacaoListRow): SolicitacaoListRow {
       documento: row.parceiro_subcontratada.documento,
     }
   }
+  // Cópia feita pela equipe (Duplicar, oculta do portal): motorista e veículo
+  // seguem sendo do parceiro, mas quem pede já não é ele — o solicitante é o
+  // que a equipe informar, sem cair no usuário/contato do parceiro (Davi,
+  // 2026-12-03: o nome do parceiro ali confundia a equipe).
+  if (row.oculta_no_portal) return row
   if (!row.solicitante_nome && row.parceiro_usuario) {
     row.solicitante_nome = row.parceiro_usuario.nome_completo
   }

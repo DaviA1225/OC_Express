@@ -882,12 +882,21 @@ function SolicitacaoCard({ row, sinalPendencia, selectable, selected, onToggleSe
               via e-mail
             </span>
           )}
-          {row.origem === 'parceiro' && (
+          {/* O azul de parceiro diz "o parceiro pediu pelo portal". Na cópia
+              da equipe isso não é verdade (Davi, 2026-12-03): o selo fica
+              neutro e só lembra de quem são motorista e veículo. */}
+          {row.origem === 'parceiro' && row.oculta_no_portal && (
+            <span
+              className="max-w-[170px] shrink-0 truncate rounded-[2px] bg-muted px-1.5 py-0.5 text-meta font-medium text-muted-foreground"
+              title={`Cópia feita pela equipe de uma solicitação de ${row.parceiro?.razao_social ?? 'parceiro'}: motorista e veículo são do parceiro, mas não aparece no portal dele`}
+            >
+              cópia · {row.parceiro?.razao_social ?? 'parceiro'}
+            </span>
+          )}
+          {row.origem === 'parceiro' && !row.oculta_no_portal && (
             <span
               className="max-w-[150px] shrink-0 truncate rounded-[2px] cat-partner px-1.5 py-0.5 text-meta font-medium"
-              title={row.oculta_no_portal
-                ? `Cópia feita pela equipe de uma solicitação de ${row.parceiro?.razao_social ?? 'parceiro'} — não aparece no portal`
-                : `Solicitação criada pelo parceiro ${row.parceiro?.razao_social ?? ''}`}
+              title={`Solicitação criada pelo parceiro ${row.parceiro?.razao_social ?? ''}`}
             >
               via {row.parceiro?.razao_social ?? 'parceiro'}
             </span>

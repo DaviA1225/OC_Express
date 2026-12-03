@@ -435,10 +435,18 @@ export function SolicitacaoDetailPage({ embutido }: SolicitacaoDetailPageProps =
 
       <div className={cn('grid grid-cols-1 gap-4', !embutido && 'lg:grid-cols-3')}>
         <div className={cn('space-y-4', !embutido && 'lg:col-span-2')}>
+          {/* Na cópia feita pela equipe (fora do portal) quem pede já não é o
+              parceiro: o solicitante fica editável e começa vazio. */}
           <SolicitanteCard
             solicitacao={s}
-            editable={editable && !isParceiro}
-            lockedHint={isParceiro && editable ? 'Solicitante enviado pelo parceiro, não editável aqui.' : null}
+            editable={editable && !visivelNoPortal}
+            lockedHint={
+              visivelNoPortal && editable
+                ? 'Solicitante enviado pelo parceiro, não editável aqui.'
+                : isParceiro && editable && !s.solicitante_nome
+                  ? 'Cópia feita pela equipe: informe quem está pedindo.'
+                  : null
+            }
             onSave={(values) => update.mutateAsync({ id: s.id, values })}
           />
           <MotoristaVeiculoCard
@@ -763,7 +771,7 @@ interface CardProps {
   solicitacao: ReturnType<typeof useSolicitacao>['data'] extends infer T ? NonNullable<T> : never
   editable: boolean
   onSave: (values: Partial<Tables<'solicitacoes'>>) => Promise<unknown>
-  /** Aviso mostrado quando a edição está bloqueada (ex.: dado veio do parceiro). */
+  /** Aviso sob os dados: edição bloqueada (dado veio do parceiro) ou campo a preencher. */
   lockedHint?: string | null
 }
 
